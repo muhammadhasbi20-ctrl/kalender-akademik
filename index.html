@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalender Akademik | UPTD SDN 271 Mario</title>
+    <meta name="theme-color" content="#7B7FF6">
+    
+    <!-- PWA Manifest (Data URI 1-File) -->
+    <link rel="manifest" href='data:application/manifest+json,{"name":"Kalender Akademik Sekolah","short_name":"Kalender Akademik","start_url":".","display":"standalone","background_color":"#E4E8FA","theme_color":"#7B7FF6","icons":[{"src":"https://placehold.co/192x192/7B7FF6/FFFFFF?text=KA","sizes":"192x192","type":"image/png"},{"src":"https://placehold.co/512x512/7B7FF6/FFFFFF?text=KA","sizes":"512x512","type":"image/png"}]}'>
+
+    <!-- Tailwind CSS untuk Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Plus Jakarta Sans & Nunito -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-canvas: #E4E8FA;
+            --bg-surface: #F8F9FE;
+            --bg-card: #FFFFFF;
+            --brand-primary: #7B7FF6;
+            --brand-primary-hover: #686CE8;
+            --accent-pink: #F2789F;
+            --pastel-blue: #DCEBFF;
+            --pastel-pink: #FCE1EB;
+            --pastel-cream: #FFF1D6;
+            --pastel-mint: #D9F5EC;
+            --pastel-lavender: #DDD6FE;
+            --text-heading: #1E1B4B;
+            --text-body: #4B5563;
+            --text-muted: #8E95A9;
+            --border-soft: #EAECEF;
+        }
+
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            color: var(--text-body);
+            background-color: var(--bg-canvas);
+        }
+
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Nunito', 'Plus Jakarta Sans', sans-serif;
+        }
+        
+        /* Memastikan UI Aplikasi menutupi seluruh Blogger tanpa edit XML template */
+        #app-wrapper {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--bg-canvas);
+            background-image: 
+                radial-gradient(circle at 12% 15%, rgba(123, 127, 246, 0.18), transparent 40%),
+                radial-gradient(circle at 88% 85%, rgba(242, 120, 159, 0.14), transparent 42%);
+            z-index: 999999;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        /* Styling Kartu Soft Pastel Claymorphism Bento */
+        .clay-card {
+            background-color: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            border-radius: 1.5rem; /* 24px */
+            box-shadow: 
+                0 10px 28px -8px rgba(104, 108, 232, 0.14),
+                inset 0 2px 4px rgba(255, 255, 255, 0.85);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .clay-btn-primary {
+            background: linear-gradient(135deg, #8488F8 0%, #686CE8 100%);
+            color: #FFFFFF;
+            box-shadow: 0 8px 18px -4px rgba(104, 108, 232, 0.42), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+            transition: all 0.2s ease;
+        }
+        .clay-btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 22px -4px rgba(104, 108, 232, 0.52), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        }
+        .clay-btn-primary:active {
+            transform: scale(0.98);
+        }
+        .clay-btn-primary:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Styling Kalender */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+            background-color: transparent;
+        }
+        .calendar-day {
+            background-color: #F8F9FE;
+            border: 1px solid #ECEEF8;
+            border-radius: 1rem;
+            min-height: 88px;
+            padding: 0.45rem;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .calendar-day:hover:not(.empty) {
+            background-color: #FFFFFF;
+            border-color: #B4B7FA;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 14px rgba(123, 127, 246, 0.14);
+        }
+        .calendar-day.empty { 
+            background-color: rgba(242, 244, 252, 0.45); 
+            border-color: transparent;
+        }
+        .calendar-day.today { 
+            background-color: #EEF0FF; 
+            border: 2px solid var(--brand-primary); 
+            box-shadow: 0 4px 12px rgba(123, 127, 246, 0.18);
+        }
+        .calendar-day-header {
+            background-color: #EEF0FC;
+            border-radius: 0.75rem;
+            text-align: center;
+            padding: 0.55rem 0.25rem;
+            font-weight: 800;
+            font-size: 0.8rem;
+            color: var(--text-heading);
+            letter-spacing: 0.02em;
+        }
+        .event-badge {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 0.2rem 0.45rem;
+            border-radius: 9999px;
+            margin-top: 0.22rem;
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+        .event-badge:hover {
+            opacity: 0.92;
+            transform: scale(1.02);
+        }
+        
+        /* Modal Transitions */
+        .modal-overlay {
+            background-color: rgba(30, 27, 75, 0.42);
+            backdrop-filter: blur(5px);
+        }
+        
+        /* Sembunyikan elemen bawaan Blogger yang mungkin bocor */
+        .post-body iframe { max-width: 100%; }
+
+        /* Custom Scrollbar */
+        #app-wrapper::-webkit-scrollbar,
+        #public-agenda-list::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        #app-wrapper::-webkit-scrollbar-track,
+        #public-agenda-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #app-wrapper::-webkit-scrollbar-thumb,
+        #public-agenda-list::-webkit-scrollbar-thumb {
+            background: #C4C8F2;
+            border-radius: 9999px;
+        }
+        
+        /* Spinner */
+        .loader {
+            border: 3px solid rgba(255,255,255,0.35); 
+            border-top: 3px solid #ffffff; 
+            border-radius: 50%;
+            width: 18px; 
+            height: 18px; 
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 640px) {
+            .calendar-day {
+                min-height: 70px;
+                padding: 0.3rem;
+                border-radius: 0.75rem;
+            }
+            .event-badge {
+                font-size: 0.62rem;
+                padding: 0.14rem 0.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Thumbnail tersembunyi untuk Blogger -->
+<div style="display:none;">
+    <img src="https://placehold.co/1200x630/7B7FF6/FFFFFF?text=Kalender+Akademik" alt="Thumbnail Kalender Akademik">
+</div>
+
+<!-- CONTAINER UTAMA -->
+<div id="app-wrapper">
+
+    <!-- Banner Mode Preview (Hanya muncul otomatis jika IS_PREVIEW === true) -->
+    <div id="preview-top-banner" class="hidden bg-gradient-to-r from-[#FCE1EB] via-[#DDD6FE] to-[#DCEBFF] text-[#1E1B4B] text-xs font-bold py-2 px-4 text-center border-b border-white/80">
+        <i class="fas fa-flask mr-1.5 text-[#686CE8]"></i> MODE PREVIEW AKTIF — Data berjalan di memori lokal sementara (In-Memory). Ubah <code class="bg-white/70 px-1.5 py-0.5 rounded-md">IS_PREVIEW = false</code> untuk koneksi Supabase Produksi.
+    </div>
+
+    <!-- Navbar (Posisi & Struktur Menu 100% Dipertahankan) -->
+    <nav class="bg-gradient-to-r from-[#7B7FF6] to-[#686CE8] shadow-[0_8px_24px_-6px_rgba(104,108,232,0.45)] sticky top-0 z-50 border-b border-white/20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center cursor-pointer" onclick="app.showPage('public')">
+                    <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center mr-3 border border-white/40 shadow-inner">
+                        <i class="fas fa-calendar-alt text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="text-white text-lg font-extrabold font-display tracking-tight block leading-none">Kalender Akademik</span>
+                        <span class="text-indigo-100 text-[11px] font-semibold hidden sm:block mt-0.5">Portal Jadwal & Kegiatan Sekolah</span>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 sm:space-x-3">
+                    <span id="nav-user-info" class="text-white bg-white/20 backdrop-blur-sm px-3.5 py-1.5 rounded-full text-xs font-bold hidden sm:inline-flex items-center border border-white/30"></span>
+                    <button id="btn-nav-login" onclick="app.showPage('login')" class="bg-white text-[#686CE8] px-4 py-2 rounded-full text-sm font-extrabold hover:bg-[#F8F9FE] transition shadow-md">
+                        <i class="fas fa-sign-in-alt mr-1.5"></i>Login Admin
+                    </button>
+                    <button id="btn-nav-admin" onclick="app.showPage('admin-dashboard')" class="hidden bg-white text-[#686CE8] px-4 py-2 rounded-full text-sm font-extrabold hover:bg-[#F8F9FE] transition shadow-md">
+                        <i class="fas fa-th-large mr-1.5"></i>Dashboard
+                    </button>
+                    <button id="btn-nav-public" onclick="app.showPage('public')" class="hidden text-white hover:bg-white/15 px-3.5 py-2 rounded-full transition text-sm font-bold">
+                        <i class="fas fa-globe mr-1"></i> Publik
+                    </button>
+                    <button id="btn-nav-logout" onclick="app.logout()" class="hidden bg-[#F2789F] text-white px-4 py-2 rounded-full text-sm font-extrabold hover:bg-[#E05E88] transition shadow-md">
+                        <i class="fas fa-sign-out-alt sm:mr-1"></i><span class="hidden sm:inline">Logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Notifikasi Toast -->
+    <div id="toast-container" class="fixed top-20 right-4 z-[9999999] flex flex-col gap-2"></div>
+
+    <!-- HALAMAN PUBLIK: Kalender Visual & Tabel -->
+    <main id="page-public" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 block">
+        <!-- Header & Info (Hero Pastel Banner) -->
+        <div class="rounded-3xl p-6 sm:p-7 mb-6 bg-gradient-to-r from-[#DCEBFF] via-[#EDE9FE] to-[#FCE1EB] border border-white shadow-[0_10px_28px_-8px_rgba(123,127,246,0.18)] relative overflow-hidden">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-white/80 text-[#686CE8] shadow-sm mb-2.5">
+                        <i class="fas fa-sparkles text-[#F2789F] mr-1.5"></i> Informasi Akademik Resmi
+                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tracking-tight">Kalender Akademik Sekolah</h1>
+                    <p id="public-academic-year" class="text-[#4B5563] text-sm font-semibold mt-1">Tahun Ajaran: Memuat... | Semester: Memuat...</p>
+                </div>
+                <div class="bg-white/85 backdrop-blur-sm px-4 py-3 rounded-2xl border border-white shadow-sm flex flex-wrap gap-3 sm:gap-4">
+                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#F2789F] mr-1.5 shadow-sm"></span>Libur</div>
+                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#F5B041] mr-1.5 shadow-sm"></span>Ujian</div>
+                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#38B28B] mr-1.5 shadow-sm"></span>KBM</div>
+                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#7B7FF6] mr-1.5 shadow-sm"></span>Ekskul/Lainnya</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Kalender Visual -->
+            <div class="lg:col-span-2 clay-card overflow-hidden flex flex-col">
+                <div class="p-4 sm:px-6 bg-[#F4F5FD] border-b border-[#EAECEF] flex justify-between items-center">
+                    <button onclick="app.prevMonth()" aria-label="Bulan Sebelumnya" class="w-10 h-10 flex items-center justify-center bg-white hover:bg-[#7B7FF6] text-[#686CE8] hover:text-white rounded-full border border-[#EAECEF] transition shadow-sm">
+                        <i class="fas fa-chevron-left text-xs"></i>
+                    </button>
+                    <div class="text-center">
+                        <h2 id="calendar-month-year" class="text-lg sm:text-xl font-extrabold text-[#1E1B4B]">Bulan Tahun</h2>
+                    </div>
+                    <button onclick="app.nextMonth()" aria-label="Bulan Berikutnya" class="w-10 h-10 flex items-center justify-center bg-white hover:bg-[#7B7FF6] text-[#686CE8] hover:text-white rounded-full border border-[#EAECEF] transition shadow-sm">
+                        <i class="fas fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+                <div class="p-4 sm:p-5 flex-1">
+                    <!-- Hari -->
+                    <div class="grid grid-cols-7 gap-1.5 mb-2">
+                        <div class="calendar-day-header !bg-[#FCE1EB] !text-[#D64575]">Min</div>
+                        <div class="calendar-day-header">Sen</div>
+                        <div class="calendar-day-header">Sel</div>
+                        <div class="calendar-day-header">Rab</div>
+                        <div class="calendar-day-header">Kam</div>
+                        <div class="calendar-day-header">Jum</div>
+                        <div class="calendar-day-header">Sab</div>
+                    </div>
+                    <!-- Grid Tanggal -->
+                    <div id="calendar-grid" class="calendar-grid">
+                        <!-- Diisi via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daftar Agenda -->
+            <div class="clay-card flex flex-col h-[620px] overflow-hidden">
+                <div class="p-4 sm:px-5 border-b border-[#EAECEF] flex justify-between items-center bg-[#F4F5FD]">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-xl bg-[#DDD6FE] text-[#686CE8] flex items-center justify-center">
+                            <i class="fas fa-list-ul text-xs"></i>
+                        </div>
+                        <h3 class="font-extrabold text-[#1E1B4B]">Daftar Agenda</h3>
+                    </div>
+                    <select id="filter-jenis" onchange="app.renderPublicAgendaList()" class="text-xs font-bold text-[#1E1B4B] bg-white border border-[#EAECEF] rounded-full focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none px-3.5 py-1.5 cursor-pointer shadow-sm">
+                        <option value="Semua">Semua Jenis</option>
+                        <option value="Libur">Libur</option>
+                        <option value="Ujian">Ujian</option>
+                        <option value="KBM">KBM</option>
+                        <option value="Rapat">Rapat</option>
+                        <option value="Lainnya">Lainnya</option>
+                    </select>
+                </div>
+                <div id="public-agenda-list" class="p-4 overflow-y-auto flex-1 space-y-3">
+                    <div class="text-center text-[#8E95A9] py-10 text-sm font-medium">Memuat data...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- HALAMAN LOGIN -->
+    <main id="page-login" class="hidden min-h-[calc(100vh-4rem)] items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-md w-full clay-card p-8">
+            <div class="text-center">
+                <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#8488F8] to-[#686CE8] text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30 border-2 border-white">
+                    <i class="fas fa-user-shield text-2xl"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B]">Login Sistem</h2>
+                <p class="mt-1.5 text-sm text-[#8E95A9] font-medium">Akses khusus Admin / Pengelola Sekolah</p>
+                
+                <!-- Info Preview Mode (Hanya muncul jika IS_PREVIEW === true) -->
+                <div id="login-preview-info" class="mt-4 bg-[#FFF1D6] border border-[#FDE68A] text-[#1E1B4B] text-xs p-3.5 rounded-2xl text-left hidden">
+                    <div class="font-extrabold text-[#B45309] mb-1"><i class="fas fa-info-circle mr-1"></i> Mode Preview Aktif</div>
+                    Gunakan akun demo berikut atau klik Quick Login:<br>
+                    Email: <b class="select-all text-[#686CE8]">admin@sekolah.sch.id</b><br>
+                    Password: <b class="select-all text-[#686CE8]">edudigital</b>
+                    <button type="button" onclick="app.quickPreviewLogin()" class="mt-2.5 w-full py-2 px-3 bg-[#686CE8] hover:bg-[#565AD6] text-white rounded-xl font-extrabold text-xs transition shadow-sm">
+                        <i class="fas fa-bolt mr-1.5"></i>Quick Login Admin (Preview)
+                    </button>
+                </div>
+            </div>
+            <form id="form-login" class="mt-7 space-y-5" onsubmit="app.handleLogin(event)">
+                <div class="space-y-4">
+                    <div>
+                        <label for="login-email" class="block text-xs font-extrabold text-[#1E1B4B] uppercase tracking-wider mb-1.5">Email Admin</label>
+                        <input id="login-email" name="email" type="email" required class="appearance-none rounded-2xl relative block w-full px-4 py-3 bg-[#F8F9FE] border border-[#EAECEF] placeholder-[#8E95A9] text-[#1E1B4B] font-medium focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] sm:text-sm transition" placeholder="admin@sekolah.sch.id">
+                    </div>
+                    <div>
+                        <label for="password" class="block text-xs font-extrabold text-[#1E1B4B] uppercase tracking-wider mb-1.5">Password</label>
+                        <input id="password" name="password" type="password" required class="appearance-none rounded-2xl relative block w-full px-4 py-3 bg-[#F8F9FE] border border-[#EAECEF] placeholder-[#8E95A9] text-[#1E1B4B] font-medium focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] sm:text-sm transition" placeholder="••••••••">
+                    </div>
+                </div>
+                <div>
+                    <button type="submit" id="btn-login-submit" class="clay-btn-primary group relative w-full flex justify-center items-center py-3.5 px-4 border border-transparent text-sm font-extrabold rounded-full">
+                        <i class="fas fa-lock mr-2 text-indigo-100"></i>
+                        <span>Masuk ke Dashboard</span>
+                    </button>
+                </div>
+                <div class="text-center pt-2">
+                    <button type="button" onclick="app.showPage('public')" class="text-sm text-[#686CE8] hover:text-[#1E1B4B] font-bold transition">
+                        <i class="fas fa-arrow-left mr-1"></i> Kembali ke Beranda
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- HALAMAN ADMIN DASHBOARD -->
+    <main id="page-admin-dashboard" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- Admin Navbar (Posisi & Tab 100% Sesuai File Asli) -->
+        <div class="flex flex-wrap gap-2 sm:gap-3 mb-6 clay-card p-3">
+            <button onclick="app.switchAdminTab('dashboard')" id="tab-dashboard" class="admin-tab px-5 py-2.5 bg-[#7B7FF6] text-white rounded-full font-extrabold text-sm transition shadow-md">
+                <i class="fas fa-chart-pie mr-2"></i>Ringkasan
+            </button>
+            <button onclick="app.switchAdminTab('agenda')" id="tab-agenda" class="admin-tab px-5 py-2.5 text-[#4B5563] hover:bg-[#F2F4FC] rounded-full font-bold text-sm transition">
+                <i class="fas fa-tasks mr-2"></i>Kelola Agenda
+            </button>
+            <button onclick="app.switchAdminTab('pengaturan')" id="tab-pengaturan" class="admin-tab px-5 py-2.5 text-[#4B5563] hover:bg-[#F2F4FC] rounded-full font-bold text-sm transition">
+                <i class="fas fa-cog mr-2"></i>Pengaturan
+            </button>
+        </div>
+
+        <!-- Tab: Ringkasan -->
+        <div id="admin-view-dashboard" class="block">
+            <div class="mb-6">
+                <h2 class="text-2xl font-extrabold text-[#1E1B4B]">Selamat Datang, Admin! 👋</h2>
+                <p class="text-sm text-[#8E95A9] font-medium">Pantau ringkasan jadwal dan konfigurasi kalender akademik sekolah.</p>
+            </div>
+            <!-- 3 Kartu Pastel Warna-Warni -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="rounded-3xl p-6 bg-[#DCEBFF] border border-white shadow-[0_10px_24px_-8px_rgba(76,141,246,0.22)]">
+                    <div class="flex justify-between items-center">
+                        <div class="w-11 h-11 rounded-2xl bg-[#4C8DF6] text-white flex items-center justify-center shadow-md"><i class="fas fa-calendar-check text-lg"></i></div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-[#2563EB] bg-white/70 px-3 py-1 rounded-full">Semua Jadwal</span>
+                    </div>
+                    <div class="text-[#4B5563] text-xs font-bold uppercase tracking-wider mt-4">Total Agenda</div>
+                    <div id="stat-total" class="text-3xl font-extrabold text-[#1E1B4B] mt-1">0</div>
+                </div>
+
+                <div class="rounded-3xl p-6 bg-[#FCE1EB] border border-white shadow-[0_10px_24px_-8px_rgba(240,98,146,0.22)]">
+                    <div class="flex justify-between items-center">
+                        <div class="w-11 h-11 rounded-2xl bg-[#F06292] text-white flex items-center justify-center shadow-md"><i class="fas fa-umbrella-beach text-lg"></i></div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-[#DB2777] bg-white/70 px-3 py-1 rounded-full">Kategori Libur</span>
+                    </div>
+                    <div class="text-[#4B5563] text-xs font-bold uppercase tracking-wider mt-4">Hari Libur</div>
+                    <div id="stat-libur" class="text-3xl font-extrabold text-[#1E1B4B] mt-1">0</div>
+                </div>
+
+                <div class="rounded-3xl p-6 bg-[#D9F5EC] border border-white shadow-[0_10px_24px_-8px_rgba(56,178,139,0.22)]">
+                    <div class="flex justify-between items-center">
+                        <div class="w-11 h-11 rounded-2xl bg-[#38B28B] text-white flex items-center justify-center shadow-md"><i class="fas fa-graduation-cap text-lg"></i></div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-[#059669] bg-white/70 px-3 py-1 rounded-full">Periode Aktif</span>
+                    </div>
+                    <div class="text-[#4B5563] text-xs font-bold uppercase tracking-wider mt-4">Tahun Ajaran Aktif</div>
+                    <div id="stat-tahun" class="text-2xl font-extrabold text-[#1E1B4B] mt-1">Memuat...</div>
+                </div>
+            </div>
+
+            <div class="mt-6 rounded-3xl p-6 bg-[#DDD6FE]/70 border border-white shadow-sm">
+                <h3 class="text-base font-extrabold text-[#1E1B4B] mb-2"><i class="fas fa-info-circle text-[#686CE8] mr-2"></i>Petunjuk Admin</h3>
+                <p class="text-[#4B5563] text-sm leading-relaxed font-medium">Gunakan menu <strong>Kelola Agenda</strong> untuk menambah, mengubah, atau menghapus kegiatan. Setiap perubahan tersimpan secara real-time di Supabase dan langsung tampil di kalender publik. Pastikan pengaturan <strong>Tahun Ajaran</strong> dan <strong>Semester</strong> sudah sesuai pada menu Pengaturan.</p>
+            </div>
+        </div>
+
+        <!-- Tab: Kelola Agenda -->
+        <div id="admin-view-agenda" class="hidden clay-card p-6">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-3">
+                <div>
+                    <h2 class="text-xl font-extrabold text-[#1E1B4B]">Daftar Semua Agenda</h2>
+                    <p class="text-xs text-[#8E95A9] font-medium mt-0.5">Kelola jadwal kegiatan akademik, ujian, rapat, dan hari libur.</p>
+                </div>
+                <button onclick="app.openModalAgenda()" class="clay-btn-primary px-5 py-2.5 rounded-full font-extrabold text-sm">
+                    <i class="fas fa-plus mr-2"></i>Tambah Agenda
+                </button>
+            </div>
+            <div class="overflow-x-auto rounded-2xl border border-[#EAECEF] bg-white">
+                <table class="min-w-full divide-y divide-[#EAECEF]">
+                    <thead class="bg-[#F4F5FD]">
+                        <tr>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-extrabold text-[#1E1B4B] uppercase tracking-wider">Nama Kegiatan</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-extrabold text-[#1E1B4B] uppercase tracking-wider">Mulai</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-extrabold text-[#1E1B4B] uppercase tracking-wider">Selesai</th>
+                            <th scope="col" class="px-6 py-4 text-left text-xs font-extrabold text-[#1E1B4B] uppercase tracking-wider">Jenis</th>
+                            <th scope="col" class="px-6 py-4 text-center text-xs font-extrabold text-[#1E1B4B] uppercase tracking-wider">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="admin-agenda-table" class="bg-white divide-y divide-[#F2F4FC]">
+                        <tr><td colspan="5" class="px-6 py-6 text-center text-sm text-[#8E95A9]">Memuat data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Tab: Pengaturan -->
+        <div id="admin-view-pengaturan" class="hidden">
+            <div class="clay-card p-6 sm:p-8 max-w-2xl">
+                <h2 class="text-xl font-extrabold text-[#1E1B4B] mb-1">Pengaturan Sistem</h2>
+                <p class="text-xs text-[#8E95A9] font-medium mb-6">Atur identitas tahun ajaran dan semester yang sedang berjalan.</p>
+                <form id="form-pengaturan" onsubmit="app.savePengaturan(event)" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Tahun Ajaran Aktif</label>
+                        <input type="text" id="setting-tahun" required placeholder="Contoh: 2026/2027" class="w-full px-4 py-3 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-semibold focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Semester Aktif</label>
+                        <select id="setting-semester" required class="w-full px-4 py-3 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-semibold focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
+                            <option value="Ganjil">Ganjil</option>
+                            <option value="Genap">Genap</option>
+                        </select>
+                    </div>
+                    <div class="pt-4 border-t border-[#EAECEF]">
+                        <button type="submit" id="btn-save-pengaturan" class="clay-btn-primary px-6 py-3 rounded-full font-extrabold text-sm flex items-center gap-2">
+                            <i class="fas fa-save"></i><span>Simpan Pengaturan</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- MODAL FORM AGENDA -->
+    <div id="modal-agenda" class="fixed inset-0 z-[9999999] modal-overlay hidden flex items-center justify-center p-4">
+        <div class="clay-card shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto overflow-hidden">
+            <div class="flex justify-between items-center p-5 border-b border-[#EAECEF] bg-[#F4F5FD]">
+                <h3 id="modal-title" class="text-lg font-extrabold text-[#1E1B4B]">Tambah Agenda Baru</h3>
+                <button onclick="app.closeModalAgenda()" class="w-9 h-9 rounded-full bg-white text-[#8E95A9] hover:text-[#1E1B4B] shadow-sm transition flex items-center justify-center">
+                    <i class="fas fa-times text-base"></i>
+                </button>
+            </div>
+            <form id="form-agenda" onsubmit="app.saveAgenda(event)" class="p-6 space-y-4">
+                <input type="hidden" id="agenda-id">
+                
+                <div>
+                    <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Nama Kegiatan <span class="text-[#F2789F]">*</span></label>
+                    <input type="text" id="agenda-nama" required class="w-full px-4 py-2.5 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-medium focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition" placeholder="Contoh: Ujian Tengah Semester">
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Tanggal Mulai <span class="text-[#F2789F]">*</span></label>
+                        <input type="date" id="agenda-mulai" required onchange="app.syncEndDateMin()" class="w-full px-4 py-2.5 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-medium focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Tanggal Selesai <span class="text-[#F2789F]">*</span></label>
+                        <input type="date" id="agenda-selesai" required class="w-full px-4 py-2.5 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-medium focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
+                        <p class="text-[11px] text-[#8E95A9] mt-1">Samakan dengan tanggal mulai jika 1 hari.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Jenis Kegiatan <span class="text-[#F2789F]">*</span></label>
+                        <select id="agenda-jenis" required onchange="app.autoColorBasedOnType()" class="w-full px-4 py-2.5 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-medium focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
+                            <option value="Libur">Libur</option>
+                            <option value="Ujian">Ujian</option>
+                            <option value="KBM">Kegiatan Belajar (KBM)</option>
+                            <option value="Rapat">Rapat Guru</option>
+                            <option value="Lainnya">Lainnya/Ekskul</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Warna Label</label>
+                        <input type="color" id="agenda-warna" value="#F2789F" class="w-full h-11 px-1.5 py-1 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl cursor-pointer">
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-[#EAECEF] flex justify-end gap-3">
+                    <button type="button" onclick="app.closeModalAgenda()" class="px-5 py-2.5 border border-[#EAECEF] bg-white text-[#4B5563] rounded-full hover:bg-[#F2F4FC] transition text-sm font-bold">Batal</button>
+                    <button type="submit" id="btn-save-agenda" class="clay-btn-primary px-6 py-2.5 rounded-full text-sm font-extrabold flex items-center justify-center min-w-[115px]">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Modal Konfirmasi Hapus -->
+    <div id="modal-delete" class="fixed inset-0 z-[9999999] modal-overlay hidden flex items-center justify-center p-4">
+        <div class="clay-card shadow-2xl max-w-sm w-full p-6 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-[#FCE1EB] text-[#F2789F] flex items-center justify-center mx-auto mb-4 shadow-sm">
+                <i class="fas fa-exclamation-triangle text-2xl"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-[#1E1B4B] mb-2">Hapus Agenda?</h3>
+            <p class="text-sm text-[#8E95A9] mb-6 font-medium">Tindakan ini tidak dapat dibatalkan. Agenda akan dihapus secara permanen dari kalender.</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="document.getElementById('modal-delete').classList.add('hidden')" class="px-5 py-2.5 border border-[#EAECEF] bg-white text-[#4B5563] rounded-full hover:bg-[#F2F4FC] text-sm font-bold">Batal</button>
+                <button id="btn-confirm-delete" onclick="app.confirmDeleteAgenda()" class="px-5 py-2.5 bg-[#F2789F] text-white rounded-full hover:bg-[#E05E88] shadow-md text-sm font-extrabold">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detail Agenda (Saat Badge Kalender Diklik) -->
+    <div id="modal-detail" class="fixed inset-0 z-[9999999] modal-overlay hidden flex items-center justify-center p-4">
+        <div class="clay-card shadow-2xl max-w-sm w-full p-6">
+            <div class="flex justify-between items-start gap-3 mb-3">
+                <span id="detail-badge" class="text-xs font-extrabold px-3 py-1 rounded-full text-white shadow-sm">Jenis</span>
+                <button onclick="document.getElementById('modal-detail').classList.add('hidden')" class="w-8 h-8 rounded-full bg-[#F4F5FD] text-[#8E95A9] hover:text-[#1E1B4B] flex items-center justify-center">
+                    <i class="fas fa-times text-xs"></i>
+                </button>
+            </div>
+            <h3 id="detail-nama" class="text-lg font-extrabold text-[#1E1B4B] mb-2 leading-snug">Nama Kegiatan</h3>
+            <p id="detail-tanggal" class="text-sm text-[#4B5563] font-semibold bg-[#F8F9FE] p-3 rounded-2xl border border-[#EAECEF]">
+                <i class="far fa-calendar-alt mr-2 text-[#7B7FF6]"></i><span>Tanggal</span>
+            </p>
+        </div>
+    </div>
+
+</div> <!-- END APP WRAPPER -->
+
+<script type="module">
+    // ==========================================
+    // KONFIGURASI APLIKASI SUPABASE
+    // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung 100% ke Supabase tanpa data dummy
+    // ==========================================
+    const IS_PREVIEW = false; 
+
+    // PASTE SUPABASE PROJECT URL & ANON KEY ANDA DI SINI
+    const SUPABASE_URL = "https://noweoourfspccvqhhfpr.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_xMuL3H_wJAqDy8fYQwpfrQ_hYbuWASx";
+    // ==========================================
+
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    // Inisialisasi Client Supabase hanya saat IS_PREVIEW === false
+    let supabase = null;
+    if (!IS_PREVIEW) {
+        supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    }
+
+    // Daftarkan Service Worker dinamis menggunakan Blob untuk dukungan PWA 1-File
+    if ('serviceWorker' in navigator) {
+        const swCode = `
+            const CACHE_NAME = 'kalender-akademik-supabase-v1';
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+            self.addEventListener('fetch', (e) => {
+                if (e.request.method !== 'GET') return;
+                e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+            });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+
+    // State Global Aplikasi
+    const app = {
+        state: {
+            user: null,
+            agendas: [],
+            settings: { tahunAjaran: 'Belum diatur', semester: '-' },
+            currentDate: new Date(),
+            deleteTargetId: null,
+            isLoading: false,
+            realtimeChannel: null
+        },
+
+        // --- CORE & INITIALIZATION ---
+
+        init: async function() {
+            if (IS_PREVIEW) {
+                document.getElementById('preview-top-banner').classList.remove('hidden');
+                document.getElementById('login-preview-info').classList.remove('hidden');
+                this.mockInitialData();
+                this.syncUIWithState();
+                this.updateUINavbar();
+                this.showPage('public');
+                return;
+            }
+
+            // Mode Produksi (IS_PREVIEW === false): Terhubung 100% ke Supabase Auth & Database
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session && session.user) {
+                    this.state.user = {
+                        uid: session.user.id,
+                        email: session.user.email,
+                        role: 'Admin',
+                        namaLengkap: session.user.email.split('@')[0]
+                    };
+                }
+
+                supabase.auth.onAuthStateChange((_event, session) => {
+                    if (session && session.user) {
+                        this.state.user = {
+                            uid: session.user.id,
+                            email: session.user.email,
+                            role: 'Admin',
+                            namaLengkap: session.user.email.split('@')[0]
+                        };
+                    } else {
+                        this.state.user = null;
+                        if (!document.getElementById('page-admin-dashboard').classList.contains('hidden')) {
+                            this.showPage('public');
+                        }
+                    }
+                    this.updateUINavbar();
+                });
+
+                await Promise.all([
+                    this.fetchAgendasFromSupabase(),
+                    this.fetchSettingsFromSupabase()
+                ]);
+                this.subscribeSupabaseRealtime();
+            } catch (error) {
+                this.showToast("Gagal menghubungkan ke Supabase: " + error.message, "error");
+            }
+
+            this.updateUINavbar();
+            this.showPage('public');
+        },
+
+        fetchAgendasFromSupabase: async function() {
+            if (IS_PREVIEW || !supabase) return;
+            const { data, error } = await supabase
+                .from('agendas')
+                .select('*')
+                .order('mulai', { ascending: true });
+
+            if (error) {
+                this.showToast("Gagal memuat agenda: " + error.message, "error");
+                return;
+            }
+            this.state.agendas = data || [];
+            this.syncUIWithState();
+        },
+
+        fetchSettingsFromSupabase: async function() {
+            if (IS_PREVIEW || !supabase) return;
+            const { data, error } = await supabase
+                .from('settings')
+                .select('*')
+                .eq('id', 'akademik')
+                .maybeSingle();
+
+            if (error) {
+                this.showToast("Gagal memuat pengaturan: " + error.message, "error");
+                return;
+            }
+            if (data) {
+                this.state.settings = {
+                    tahunAjaran: data.tahun_ajaran || 'Belum diatur',
+                    semester: data.semester || '-'
+                };
+            } else {
+                this.state.settings = { tahunAjaran: 'Belum diatur', semester: '-' };
+            }
+            this.syncUIWithState();
+        },
+
+        subscribeSupabaseRealtime: function() {
+            if (IS_PREVIEW || !supabase) return;
+
+            this.state.realtimeChannel = supabase
+                .channel('public:kalender-akademik')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'agendas' }, () => {
+                    this.fetchAgendasFromSupabase();
+                })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'settings' }, () => {
+                    this.fetchSettingsFromSupabase();
+                })
+                .subscribe();
+        },
+
+        syncUIWithState: function() {
+            const tahun = this.state.settings.tahunAjaran || 'Belum diatur';
+            const semester = this.state.settings.semester || '-';
+
+            document.getElementById('public-academic-year').innerText = `Tahun Ajaran: ${tahun} | Semester: ${semester}`;
+            document.getElementById('stat-tahun').innerText = tahun;
+
+            const inputTahun = document.getElementById('setting-tahun');
+            const inputSemester = document.getElementById('setting-semester');
+            if (document.activeElement !== inputTahun) {
+                inputTahun.value = tahun === 'Belum diatur' ? '' : tahun;
+            }
+            if (document.activeElement !== inputSemester && (semester === 'Ganjil' || semester === 'Genap')) {
+                inputSemester.value = semester;
+            }
+
+            this.renderCalendar();
+            this.renderPublicAgendaList();
+            this.renderAdminAgendaTable();
+            this.updateDashboardStats();
+        },
+
+        showToast: function(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'success' ? 'bg-[#686CE8]' : (type === 'error' ? 'bg-[#F2789F]' : 'bg-[#38B28B]');
+            const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle');
+            
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-2xl shadow-xl border border-white/30 flex items-center gap-3 transform transition-all duration-300 translate-x-full opacity-0 max-w-sm`;
+            toast.innerHTML = `<i class="fas ${icon} text-white"></i><span class="text-sm font-bold">${this.escapeHTML(message)}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.remove('translate-x-full', 'opacity-0'); }, 10);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        },
+
+        escapeHTML: function(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"']/g, function(m) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+            });
+        },
+
+        showLoading: function(buttonId) {
+            const btn = document.getElementById(buttonId);
+            if (!btn) return;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="loader mr-2"></span> Memproses...`;
+            this.state.isLoading = true;
+        },
+
+        hideLoading: function(buttonId, originalHTML) {
+            const btn = document.getElementById(buttonId);
+            if (!btn) return;
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+            this.state.isLoading = false;
+        },
+
+        // --- UI NAVIGATION & ROUTING ---
+
+        showPage: function(pageId) {
+            document.getElementById('page-public').classList.add('hidden');
+            document.getElementById('page-login').classList.add('hidden');
+            document.getElementById('page-login').classList.remove('flex');
+            document.getElementById('page-admin-dashboard').classList.add('hidden');
+
+            if (pageId === 'admin-dashboard') {
+                if (!this.state.user || this.state.user.role !== 'Admin') {
+                    this.showToast("Akses ditolak. Silakan login terlebih dahulu.", "error");
+                    this.showPage('login');
+                    return;
+                }
+                document.getElementById('page-admin-dashboard').classList.remove('hidden');
+                this.switchAdminTab('dashboard');
+            } else if (pageId === 'public') {
+                document.getElementById('page-public').classList.remove('hidden');
+                this.renderCalendar(); 
+            } else if (pageId === 'login') {
+                document.getElementById('page-login').classList.remove('hidden');
+                document.getElementById('page-login').classList.add('flex');
+            }
+
+            this.updateUINavbar();
+        },
+
+        updateUINavbar: function() {
+            const btnLogin = document.getElementById('btn-nav-login');
+            const btnAdmin = document.getElementById('btn-nav-admin');
+            const btnPublic = document.getElementById('btn-nav-public');
+            const btnLogout = document.getElementById('btn-nav-logout');
+            const userInfo = document.getElementById('nav-user-info');
+
+            if (this.state.user) {
+                btnLogin.classList.add('hidden');
+                btnAdmin.classList.remove('hidden');
+                btnPublic.classList.remove('hidden');
+                btnLogout.classList.remove('hidden');
+                userInfo.classList.remove('hidden');
+                userInfo.innerHTML = `<i class="fas fa-user-circle mr-1.5"></i> ${this.escapeHTML(this.state.user.namaLengkap)}`;
+            } else {
+                btnLogin.classList.remove('hidden');
+                btnAdmin.classList.add('hidden');
+                btnPublic.classList.add('hidden');
+                btnLogout.classList.add('hidden');
+                userInfo.classList.add('hidden');
+            }
+        },
+
+        switchAdminTab: function(tabName) {
+            document.querySelectorAll('.admin-tab').forEach(el => {
+                el.classList.remove('bg-[#7B7FF6]', 'text-white', 'shadow-md', 'font-extrabold');
+                el.classList.add('text-[#4B5563]', 'hover:bg-[#F2F4FC]', 'font-bold');
+            });
+
+            const activeTab = document.getElementById('tab-' + tabName);
+            if (activeTab) {
+                activeTab.classList.remove('text-[#4B5563]', 'hover:bg-[#F2F4FC]', 'font-bold');
+                activeTab.classList.add('bg-[#7B7FF6]', 'text-white', 'shadow-md', 'font-extrabold');
+            }
+
+            document.getElementById('admin-view-dashboard').classList.add('hidden');
+            document.getElementById('admin-view-agenda').classList.add('hidden');
+            document.getElementById('admin-view-pengaturan').classList.add('hidden');
+
+            document.getElementById('admin-view-' + tabName).classList.remove('hidden');
+        },
+
+        // --- AUTHENTICATION (SUPABASE AUTH & STRICT PREVIEW MODE) ---
+
+        quickPreviewLogin: function() {
+            if (!IS_PREVIEW) return;
+            document.getElementById('login-email').value = 'admin@sekolah.sch.id';
+            document.getElementById('password').value = 'edudigital';
+            document.getElementById('form-login').requestSubmit();
+        },
+
+        handleLogin: async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('password').value;
+            const btnHtml = document.getElementById('btn-login-submit').innerHTML;
+            
+            this.showLoading('btn-login-submit');
+
+            try {
+                if (IS_PREVIEW) {
+                    await new Promise(r => setTimeout(r, 400));
+                    if (email === 'admin@sekolah.sch.id' && password === 'edudigital') {
+                        this.state.user = {
+                            uid: 'preview-admin',
+                            email: email,
+                            role: 'Admin',
+                            namaLengkap: 'Admin Preview'
+                        };
+                        this.showToast("Login Mode Preview berhasil!", "success");
+                        document.getElementById('form-login').reset();
+                        this.showPage('admin-dashboard');
+                    } else {
+                        throw new Error("Email atau password demo salah.");
+                    }
+                } else {
+                    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+                    if (error) throw error;
+
+                    this.state.user = {
+                        uid: data.user.id,
+                        email: data.user.email,
+                        role: 'Admin',
+                        namaLengkap: data.user.email.split('@')[0]
+                    };
+                    this.showToast("Login Admin berhasil!", "success");
+                    document.getElementById('form-login').reset();
+                    this.showPage('admin-dashboard');
+                }
+            } catch (error) {
+                let msg = "Gagal login. Periksa kembali email dan password Anda.";
+                if (IS_PREVIEW) msg = error.message;
+                else if (error.message && error.message.toLowerCase().includes('invalid login credentials')) {
+                    msg = "Email atau password tidak terdaftar di Supabase Auth.";
+                } else if (error.message) {
+                    msg = error.message;
+                }
+                this.showToast(msg, "error");
+            } finally {
+                this.hideLoading('btn-login-submit', btnHtml);
+            }
+        },
+
+        logout: async function() {
+            try {
+                if (!IS_PREVIEW && supabase) {
+                    const { error } = await supabase.auth.signOut();
+                    if (error) throw error;
+                }
+                this.state.user = null;
+                this.showToast("Anda telah keluar dari sistem.", "info");
+                this.showPage('public');
+            } catch (error) {
+                this.showToast("Gagal logout: " + error.message, "error");
+            }
+        },
+
+        // --- CALENDAR LOGIC ---
+
+        prevMonth: function() {
+            this.state.currentDate.setMonth(this.state.currentDate.getMonth() - 1);
+            this.renderCalendar();
+            this.renderPublicAgendaList();
+        },
+
+        nextMonth: function() {
+            this.state.currentDate.setMonth(this.state.currentDate.getMonth() + 1);
+            this.renderCalendar();
+            this.renderPublicAgendaList();
+        },
+
+        parseLocalDate: function(dateStr) {
+            if (!dateStr) return null;
+            const parts = String(dateStr).split('T')[0].split('-');
+            if (parts.length !== 3) return new Date(dateStr);
+            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        },
+
+        openAgendaDetail: function(id) {
+            const ag = this.state.agendas.find(a => String(a.id) === String(id));
+            if (!ag) return;
+
+            const startStr = this.formatDateID(ag.mulai);
+            const endStr = this.formatDateID(ag.selesai);
+            const dateText = (ag.mulai === ag.selesai) ? startStr : `${startStr} - ${endStr}`;
+
+            const badge = document.getElementById('detail-badge');
+            badge.innerText = ag.jenis;
+            badge.style.backgroundColor = ag.warna || '#7B7FF6';
+
+            document.getElementById('detail-nama').innerText = ag.nama;
+            document.getElementById('detail-tanggal').innerHTML = `<i class="far fa-calendar-alt mr-2 text-[#7B7FF6]"></i>${this.escapeHTML(dateText)}`;
+            document.getElementById('modal-detail').classList.remove('hidden');
+        },
+
+        renderCalendar: function() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+            
+            const date = this.state.currentDate;
+            const year = date.getFullYear();
+            const month = date.getMonth();
+            
+            const monthNames = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+            document.getElementById('calendar-month-year').innerText = `${monthNames[month]} ${year}`;
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < firstDay; i++) {
+                grid.innerHTML += `<div class="calendar-day empty"></div>`;
+            }
+
+            const today = new Date();
+            const isCurrentMonth = (today.getFullYear() === year && today.getMonth() === month);
+            const currentDay = today.getDate();
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dCell = new Date(year, month, i);
+                dCell.setHours(0, 0, 0, 0);
+                
+                const dayAgendas = this.state.agendas.filter(ag => {
+                    const dStart = this.parseLocalDate(ag.mulai);
+                    const dEnd = this.parseLocalDate(ag.selesai);
+                    if (!dStart || !dEnd) return false;
+                    dStart.setHours(0, 0, 0, 0);
+                    dEnd.setHours(0, 0, 0, 0);
+                    return dCell >= dStart && dCell <= dEnd;
+                });
+
+                let badgesHtml = '';
+                dayAgendas.forEach(ag => {
+                    const safeId = this.escapeHTML(ag.id);
+                    const safeNama = this.escapeHTML(ag.nama);
+                    const safeWarna = this.escapeHTML(ag.warna || '#7B7FF6');
+                    badgesHtml += `<div onclick="app.openAgendaDetail('${safeId}')" class="event-badge" style="background-color: ${safeWarna}" title="${safeNama}">${safeNama}</div>`;
+                });
+
+                const isToday = (isCurrentMonth && i === currentDay);
+                const isTodayClass = isToday ? 'today' : '';
+                const isSunday = (dCell.getDay() === 0);
+                
+                let dayNumberHTML = '';
+                if (isToday) {
+                    dayNumberHTML = `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#7B7FF6] text-white text-xs font-extrabold shadow-sm">${i}</span>`;
+                } else {
+                    const colorClass = isSunday ? 'text-[#F2789F]' : 'text-[#1E1B4B]';
+                    dayNumberHTML = `<span class="text-xs sm:text-sm font-extrabold ${colorClass}">${i}</span>`;
+                }
+
+                grid.innerHTML += `
+                    <div class="calendar-day ${isTodayClass}">
+                        <div class="text-right">${dayNumberHTML}</div>
+                        <div class="mt-1 flex flex-col gap-0.5">
+                            ${badgesHtml}
+                        </div>
+                    </div>
+                `;
+            }
+        },
+
+        renderPublicAgendaList: function() {
+            const listContainer = document.getElementById('public-agenda-list');
+            listContainer.innerHTML = '';
+            
+            const filterJenis = document.getElementById('filter-jenis').value;
+            const currentMonth = this.state.currentDate.getMonth();
+            const currentYear = this.state.currentDate.getFullYear();
+
+            const monthStart = new Date(currentYear, currentMonth, 1);
+            const monthEnd = new Date(currentYear, currentMonth + 1, 0);
+
+            const filtered = this.state.agendas.filter(ag => {
+                const dStart = this.parseLocalDate(ag.mulai);
+                const dEnd = this.parseLocalDate(ag.selesai);
+                if (!dStart || !dEnd) return false;
+                
+                const overlapsMonth = (dStart <= monthEnd && dEnd >= monthStart);
+                if (!overlapsMonth) return false;
+                
+                if (filterJenis !== 'Semua' && ag.jenis !== filterJenis) return false;
+                return true;
+            });
+
+            filtered.sort((a, b) => this.parseLocalDate(a.mulai) - this.parseLocalDate(b.mulai));
+
+            if (filtered.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="text-center text-[#8E95A9] py-12 px-4">
+                        <div class="w-14 h-14 rounded-2xl bg-[#EEF0FC] flex items-center justify-center mx-auto mb-3 text-[#7B7FF6]">
+                            <i class="fas fa-calendar-times text-xl"></i>
+                        </div>
+                        <p class="text-sm font-extrabold text-[#1E1B4B]">Belum ada agenda</p>
+                        <p class="text-xs mt-1">Tidak ada jadwal kegiatan untuk filter & bulan ini.</p>
+                    </div>`;
+                return;
+            }
+
+            filtered.forEach(ag => {
+                const startStr = this.formatDateID(ag.mulai);
+                const endStr = this.formatDateID(ag.selesai);
+                const dateText = (ag.mulai === ag.selesai) ? startStr : `${startStr} - ${endStr}`;
+                const safeId = this.escapeHTML(ag.id);
+                const safeNama = this.escapeHTML(ag.nama);
+                const safeJenis = this.escapeHTML(ag.jenis);
+                const safeWarna = this.escapeHTML(ag.warna || '#7B7FF6');
+                
+                listContainer.innerHTML += `
+                    <div onclick="app.openAgendaDetail('${safeId}')" class="cursor-pointer p-4 border border-[#EAECEF] rounded-2xl shadow-sm bg-[#F8F9FE] hover:bg-white hover:border-[#B4B7FA] transition border-l-4" style="border-left-color: ${safeWarna}">
+                        <div class="flex justify-between items-start gap-2">
+                            <h4 class="font-extrabold text-[#1E1B4B] text-sm leading-snug">${safeNama}</h4>
+                            <span class="text-[11px] font-extrabold px-3 py-0.5 rounded-full text-white shrink-0 shadow-sm" style="background-color: ${safeWarna}">${safeJenis}</span>
+                        </div>
+                        <p class="text-xs text-[#8E95A9] font-semibold mt-2"><i class="far fa-clock mr-1.5 text-[#7B7FF6]"></i>${dateText}</p>
+                    </div>
+                `;
+            });
+        },
+
+        // --- ADMIN CRUD LOGIC (SUPABASE POSTGRESQL & STRICT PREVIEW MODE) ---
+
+        updateDashboardStats: function() {
+            document.getElementById('stat-total').innerText = this.state.agendas.length;
+            const libur = this.state.agendas.filter(a => a.jenis === 'Libur').length;
+            document.getElementById('stat-libur').innerText = libur;
+        },
+
+        renderAdminAgendaTable: function() {
+            const tbody = document.getElementById('admin-agenda-table');
+            tbody.innerHTML = '';
+
+            const data = [...this.state.agendas];
+            data.sort((a, b) => this.parseLocalDate(b.mulai) - this.parseLocalDate(a.mulai));
+
+            if (data.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-6 py-10 text-center text-sm text-[#8E95A9] font-medium">Belum ada data agenda tersimpan. Klik <strong>Tambah Agenda</strong> untuk memulai.</td></tr>`;
+                return;
+            }
+
+            data.forEach(ag => {
+                const safeId = this.escapeHTML(ag.id);
+                const safeNama = this.escapeHTML(ag.nama);
+                const safeJenis = this.escapeHTML(ag.jenis);
+                const safeWarna = this.escapeHTML(ag.warna || '#7B7FF6');
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-[#F8F9FE] transition";
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="w-3.5 h-3.5 rounded-full mr-2.5 shrink-0 shadow-sm" style="background-color: ${safeWarna}"></div>
+                            <div class="text-sm font-extrabold text-[#1E1B4B]">${safeNama}</div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-[#4B5563] font-medium">${this.formatDateID(ag.mulai)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-[#4B5563] font-medium">${this.formatDateID(ag.selesai)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm">
+                        <span class="px-3 py-1 inline-flex text-xs font-extrabold rounded-full bg-[#EEF0FC] text-[#686CE8]">${safeJenis}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                        <button onclick="app.editAgenda('${safeId}')" class="text-[#686CE8] hover:bg-[#7B7FF6] hover:text-white mr-2 px-3.5 py-1.5 bg-[#EEF0FC] rounded-full transition font-bold text-xs">
+                            <i class="fas fa-edit mr-1"></i>Edit
+                        </button>
+                        <button onclick="app.askDeleteAgenda('${safeId}')" class="text-[#D64575] hover:bg-[#F2789F] hover:text-white px-3.5 py-1.5 bg-[#FCE1EB] rounded-full transition font-bold text-xs">
+                            <i class="fas fa-trash mr-1"></i>Hapus
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        },
+
+        syncEndDateMin: function() {
+            const mulaiInput = document.getElementById('agenda-mulai');
+            const selesaiInput = document.getElementById('agenda-selesai');
+            if (mulaiInput.value) {
+                selesaiInput.min = mulaiInput.value;
+                if (!selesaiInput.value || selesaiInput.value < mulaiInput.value) {
+                    selesaiInput.value = mulaiInput.value;
+                }
+            }
+        },
+
+        openModalAgenda: function() {
+            document.getElementById('form-agenda').reset();
+            document.getElementById('agenda-id').value = '';
+            document.getElementById('agenda-selesai').removeAttribute('min');
+            document.getElementById('modal-title').innerText = 'Tambah Agenda Baru';
+            this.autoColorBasedOnType();
+            document.getElementById('modal-agenda').classList.remove('hidden');
+        },
+
+        closeModalAgenda: function() {
+            document.getElementById('modal-agenda').classList.add('hidden');
+        },
+
+        autoColorBasedOnType: function() {
+            const jenis = document.getElementById('agenda-jenis').value;
+            const colorInput = document.getElementById('agenda-warna');
+            if (jenis === 'Libur') colorInput.value = '#F2789F';
+            else if (jenis === 'Ujian') colorInput.value = '#F5B041';
+            else if (jenis === 'KBM') colorInput.value = '#38B28B';
+            else if (jenis === 'Rapat') colorInput.value = '#4C8DF6';
+            else colorInput.value = '#7B7FF6';
+        },
+
+        saveAgenda: async function(e) {
+            e.preventDefault();
+            const id = document.getElementById('agenda-id').value;
+            const nama = document.getElementById('agenda-nama').value.trim();
+            const mulai = document.getElementById('agenda-mulai').value;
+            const selesai = document.getElementById('agenda-selesai').value;
+            const jenis = document.getElementById('agenda-jenis').value;
+            const warna = document.getElementById('agenda-warna').value;
+
+            if (this.parseLocalDate(selesai) < this.parseLocalDate(mulai)) {
+                this.showToast("Tanggal selesai tidak boleh sebelum tanggal mulai!", "error");
+                return;
+            }
+
+            const btnHtml = document.getElementById('btn-save-agenda').innerHTML;
+            this.showLoading('btn-save-agenda');
+
+            try {
+                if (IS_PREVIEW) {
+                    await new Promise(r => setTimeout(r, 300));
+                    if (id) {
+                        const idx = this.state.agendas.findIndex(a => String(a.id) === String(id));
+                        if (idx !== -1) this.state.agendas[idx] = { id, nama, mulai, selesai, jenis, warna };
+                    } else {
+                        this.state.agendas.push({ id: 'preview_' + Date.now(), nama, mulai, selesai, jenis, warna });
+                    }
+                    this.syncUIWithState();
+                } else {
+                    if (id) {
+                        const { error } = await supabase
+                            .from('agendas')
+                            .update({ nama, mulai, selesai, jenis, warna })
+                            .eq('id', id);
+                        if (error) throw error;
+                    } else {
+                        const { error } = await supabase
+                            .from('agendas')
+                            .insert([{ nama, mulai, selesai, jenis, warna }]);
+                        if (error) throw error;
+                    }
+                    await this.fetchAgendasFromSupabase();
+                }
+
+                this.showToast(id ? "Agenda berhasil diperbarui!" : "Agenda berhasil ditambahkan!", "success");
+                this.closeModalAgenda();
+            } catch (error) {
+                this.showToast("Gagal menyimpan agenda: " + error.message, "error");
+            } finally {
+                this.hideLoading('btn-save-agenda', btnHtml);
+            }
+        },
+
+        editAgenda: function(id) {
+            const ag = this.state.agendas.find(a => String(a.id) === String(id));
+            if (!ag) return;
+
+            document.getElementById('modal-title').innerText = 'Edit Agenda';
+            document.getElementById('agenda-id').value = ag.id;
+            document.getElementById('agenda-nama').value = ag.nama;
+            document.getElementById('agenda-mulai').value = ag.mulai;
+            document.getElementById('agenda-selesai').value = ag.selesai;
+            document.getElementById('agenda-selesai').min = ag.mulai;
+            document.getElementById('agenda-jenis').value = ag.jenis;
+            document.getElementById('agenda-warna').value = ag.warna;
+
+            document.getElementById('modal-agenda').classList.remove('hidden');
+        },
+
+        askDeleteAgenda: function(id) {
+            this.state.deleteTargetId = id;
+            document.getElementById('modal-delete').classList.remove('hidden');
+        },
+
+        confirmDeleteAgenda: async function() {
+            const id = this.state.deleteTargetId;
+            if (!id) return;
+            
+            document.getElementById('modal-delete').classList.add('hidden');
+            
+            try {
+                if (IS_PREVIEW) {
+                    this.state.agendas = this.state.agendas.filter(a => String(a.id) !== String(id));
+                    this.syncUIWithState();
+                } else {
+                    const { error } = await supabase
+                        .from('agendas')
+                        .delete()
+                        .eq('id', id);
+                    if (error) throw error;
+                    await this.fetchAgendasFromSupabase();
+                }
+                this.showToast("Agenda berhasil dihapus.", "success");
+            } catch (error) {
+                this.showToast("Gagal menghapus agenda: " + error.message, "error");
+            } finally {
+                this.state.deleteTargetId = null;
+            }
+        },
+
+        // --- PENGATURAN ---
+
+        savePengaturan: async function(e) {
+            e.preventDefault();
+            const tahunAjaran = document.getElementById('setting-tahun').value.trim();
+            const semester = document.getElementById('setting-semester').value;
+            
+            const btnHtml = document.getElementById('btn-save-pengaturan').innerHTML;
+            this.showLoading('btn-save-pengaturan');
+
+            try {
+                if (IS_PREVIEW) {
+                    await new Promise(r => setTimeout(r, 300));
+                    this.state.settings = { tahunAjaran, semester };
+                    this.syncUIWithState();
+                } else {
+                    const { error } = await supabase
+                        .from('settings')
+                        .upsert({
+                            id: 'akademik',
+                            tahun_ajaran: tahunAjaran,
+                            semester: semester,
+                            updated_at: new Date().toISOString()
+                        }, { onConflict: 'id' });
+                    if (error) throw error;
+                    await this.fetchSettingsFromSupabase();
+                }
+                this.showToast("Pengaturan akademik berhasil disimpan!", "success");
+            } catch (error) {
+                this.showToast("Gagal menyimpan pengaturan: " + error.message, "error");
+            } finally {
+                this.hideLoading('btn-save-pengaturan', btnHtml);
+            }
+        },
+
+        // --- HELPER & MOCKING (HANYA AKTIF SAAT IS_PREVIEW === true) ---
+
+        formatDateID: function(dateStr) {
+            if (!dateStr) return '';
+            const d = this.parseLocalDate(dateStr);
+            if (!d || isNaN(d.getTime())) return dateStr;
+            const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
+            return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        },
+
+        mockInitialData: function() {
+            if (!IS_PREVIEW) return;
+            const today = new Date();
+            const y = today.getFullYear();
+            const m = String(today.getMonth() + 1).padStart(2, '0');
+            
+            this.state.agendas = [
+                { id: 'demo_1', nama: 'Ujian Tengah Semester', mulai: `${y}-${m}-10`, selesai: `${y}-${m}-14`, jenis: 'Ujian', warna: '#F5B041' },
+                { id: 'demo_2', nama: 'Libur Nasional & Cuti Bersama', mulai: `${y}-${m}-21`, selesai: `${y}-${m}-22`, jenis: 'Libur', warna: '#F2789F' }
+            ];
+            this.state.settings = { tahunAjaran: '2026/2027', semester: 'Ganjil' };
+        }
+    };
+
+    window.app = app;
+
+    window.addEventListener('DOMContentLoaded', () => {
+        app.init();
+    });
+</script>
+</body>
+</html>
