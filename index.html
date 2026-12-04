@@ -265,9 +265,9 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <div class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-white/80 text-[#686CE8] shadow-sm mb-2.5">
-                        <i class="fas fa-sparkles text-[#F2789F] mr-1.5"></i> Informasi Akademik Resmi
+                        <i class="fas fa-sparkles text-[#F2789F] mr-1.5"></i> <span id="public-info-badge">Informasi Akademik Resmi</span>
                     </div>
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tracking-tight">Kalender Akademik Sekolah</h1>
+                    <h1 id="public-main-title" class="text-2xl sm:text-3xl font-extrabold text-[#1E1B4B] tracking-tight">Kalender Akademik Sekolah</h1>
                     <p id="public-academic-year" class="text-[#4B5563] text-sm font-semibold mt-1">Tahun Ajaran: Memuat... | Semester: Memuat...</p>
                 </div>
                 <div class="bg-white/85 backdrop-blur-sm px-4 py-3 rounded-2xl border border-white shadow-sm flex flex-wrap gap-3 sm:gap-4">
@@ -461,6 +461,9 @@
                     <button type="button" onclick="app.downloadAgendaTemplate()" class="px-4 py-2.5 bg-white border border-[#EAECEF] text-[#686CE8] hover:bg-[#EEF0FC] rounded-full font-extrabold text-sm transition shadow-sm flex items-center">
                         <i class="fas fa-file-excel mr-2 text-[#10B981]"></i>Template Excel
                     </button>
+                    <button type="button" onclick="app.exportAgendaExcel()" class="px-4 py-2.5 bg-[#DCEBFF] border border-white text-[#2563EB] hover:bg-[#C7E0FF] rounded-full font-extrabold text-sm transition shadow-sm flex items-center">
+                        <i class="fas fa-file-export mr-2"></i>Ekspor Excel
+                    </button>
                     <button type="button" onclick="app.openModalImport()" class="px-4 py-2.5 bg-[#D9F5EC] border border-white text-[#059669] hover:bg-[#C1EFE0] rounded-full font-extrabold text-sm transition shadow-sm flex items-center">
                         <i class="fas fa-file-import mr-2"></i>Import Excel
                     </button>
@@ -491,8 +494,16 @@
         <div id="admin-view-pengaturan" class="hidden">
             <div class="clay-card p-6 sm:p-8 max-w-2xl">
                 <h2 class="text-xl font-extrabold text-[#1E1B4B] mb-1">Pengaturan Sistem</h2>
-                <p class="text-xs text-[#8E95A9] font-medium mb-6">Atur identitas tahun ajaran dan semester yang sedang berjalan.</p>
+                <p class="text-xs text-[#8E95A9] font-medium mb-6">Atur label informasi akademik, judul halaman utama, tahun ajaran, dan semester yang sedang berjalan.</p>
                 <form id="form-pengaturan" onsubmit="app.savePengaturan(event)" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Label Informasi Halaman Utama</label>
+                        <input type="text" id="setting-info-label" required placeholder="Contoh: Informasi Akademik Resmi" class="w-full px-4 py-3 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-semibold focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Judul Halaman Utama</label>
+                        <input type="text" id="setting-judul-utama" required placeholder="Contoh: Kalender Akademik Sekolah" class="w-full px-4 py-3 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-semibold focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
+                    </div>
                     <div>
                         <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Tahun Ajaran Aktif</label>
                         <input type="text" id="setting-tahun" required placeholder="Contoh: 2026/2027" class="w-full px-4 py-3 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-semibold focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
@@ -694,7 +705,7 @@
         state: {
             user: null,
             agendas: [],
-            settings: { tahunAjaran: 'Belum diatur', semester: '-' },
+            settings: { infoLabel: 'Informasi Akademik Resmi', judulUtama: 'Kalender Akademik Sekolah', tahunAjaran: 'Belum diatur', semester: '-' },
             currentDate: new Date(),
             deleteTargetId: null,
             parsedImportRows: [],
@@ -807,11 +818,13 @@
             }
             if (data) {
                 this.state.settings = {
+                    infoLabel: data.info_label || 'Informasi Akademik Resmi',
+                    judulUtama: data.judul_utama || 'Kalender Akademik Sekolah',
                     tahunAjaran: data.tahun_ajaran || 'Belum diatur',
                     semester: data.semester || '-'
                 };
             } else {
-                this.state.settings = { tahunAjaran: 'Belum diatur', semester: '-' };
+                this.state.settings = { infoLabel: 'Informasi Akademik Resmi', judulUtama: 'Kalender Akademik Sekolah', tahunAjaran: 'Belum diatur', semester: '-' };
             }
             this.syncUIWithState();
         },
@@ -836,14 +849,26 @@
         },
 
         syncUIWithState: function() {
+            const infoLabel = this.state.settings.infoLabel || 'Informasi Akademik Resmi';
+            const judulUtama = this.state.settings.judulUtama || 'Kalender Akademik Sekolah';
             const tahun = this.state.settings.tahunAjaran || 'Belum diatur';
             const semester = this.state.settings.semester || '-';
 
+            document.getElementById('public-info-badge').innerText = infoLabel;
+            document.getElementById('public-main-title').innerText = judulUtama;
             document.getElementById('public-academic-year').innerText = `Tahun Ajaran: ${tahun} | Semester: ${semester}`;
             document.getElementById('stat-tahun').innerText = tahun;
 
+            const inputInfoLabel = document.getElementById('setting-info-label');
+            const inputJudulUtama = document.getElementById('setting-judul-utama');
             const inputTahun = document.getElementById('setting-tahun');
             const inputSemester = document.getElementById('setting-semester');
+            if (document.activeElement !== inputInfoLabel) {
+                inputInfoLabel.value = infoLabel;
+            }
+            if (document.activeElement !== inputJudulUtama) {
+                inputJudulUtama.value = judulUtama;
+            }
             if (document.activeElement !== inputTahun) {
                 inputTahun.value = tahun === 'Belum diatur' ? '' : tahun;
             }
@@ -1370,6 +1395,51 @@
             this.showToast("Template Excel (.xlsx) berhasil diunduh!", "success");
         },
 
+        exportAgendaExcel: function() {
+            if (typeof XLSX === 'undefined') {
+                this.showToast("Library Excel belum termuat. Periksa koneksi internet Anda.", "error");
+                return;
+            }
+
+            if (!this.state.agendas || this.state.agendas.length === 0) {
+                this.showToast("Belum ada data agenda untuk diekspor.", "error");
+                return;
+            }
+
+            const sortedData = [...this.state.agendas].sort(
+                (a, b) => this.parseLocalDate(a.mulai) - this.parseLocalDate(b.mulai)
+            );
+
+            const exportRows = sortedData.map(ag => ({
+                nama: ag.nama || '',
+                mulai: String(ag.mulai || '').split('T')[0],
+                selesai: String(ag.selesai || '').split('T')[0],
+                jenis: ag.jenis || 'Lainnya',
+                warna: ag.warna || this.getDefaultColorByType(ag.jenis)
+            }));
+
+            const worksheet = XLSX.utils.json_to_sheet(exportRows, {
+                header: ['nama', 'mulai', 'selesai', 'jenis', 'warna']
+            });
+
+            worksheet['!cols'] = [
+                { wch: 38 },
+                { wch: 14 },
+                { wch: 14 },
+                { wch: 14 },
+                { wch: 12 }
+            ];
+
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'Data Agenda');
+
+            const tahunClean = String(this.state.settings.tahunAjaran || 'akademik')
+                .replace(/[^a-zA-Z0-9_-]/g, '_');
+            XLSX.writeFile(workbook, `kalender_akademik_${tahunClean}.xlsx`);
+
+            this.showToast(`${exportRows.length} agenda berhasil diekspor ke Excel (.xlsx)!`, "success");
+        },
+
         openModalImport: function() {
             document.getElementById('form-import').reset();
             this.state.parsedImportRows = [];
@@ -1626,6 +1696,8 @@
 
         savePengaturan: async function(e) {
             e.preventDefault();
+            const infoLabel = document.getElementById('setting-info-label').value.trim() || 'Informasi Akademik Resmi';
+            const judulUtama = document.getElementById('setting-judul-utama').value.trim() || 'Kalender Akademik Sekolah';
             const tahunAjaran = document.getElementById('setting-tahun').value.trim();
             const semester = document.getElementById('setting-semester').value;
             
@@ -1635,7 +1707,7 @@
             try {
                 if (IS_PREVIEW) {
                     await new Promise(r => setTimeout(r, 250));
-                    this.state.settings = { tahunAjaran, semester };
+                    this.state.settings = { infoLabel, judulUtama, tahunAjaran, semester };
                     this.syncUIWithState();
                 } else {
                     if (!isSupabaseConfigured || !supabase) {
@@ -1645,6 +1717,8 @@
                         .from('settings')
                         .upsert({
                             id: 'akademik',
+                            info_label: infoLabel,
+                            judul_utama: judulUtama,
                             tahun_ajaran: tahunAjaran,
                             semester: semester,
                             updated_at: new Date().toISOString()
@@ -1680,7 +1754,7 @@
                 { id: 'demo_1', nama: 'Ujian Tengah Semester', mulai: `${y}-${m}-10`, selesai: `${y}-${m}-14`, jenis: 'Ujian', warna: '#F5B041' },
                 { id: 'demo_2', nama: 'Libur Nasional & Cuti Bersama', mulai: `${y}-${m}-21`, selesai: `${y}-${m}-22`, jenis: 'Libur', warna: '#F2789F' }
             ];
-            this.state.settings = { tahunAjaran: '2026/2027', semester: 'Ganjil' };
+            this.state.settings = { infoLabel: 'Informasi Akademik Resmi', judulUtama: 'Kalender Akademik Sekolah', tahunAjaran: '2026/2027', semester: 'Ganjil' };
         }
     };
 
