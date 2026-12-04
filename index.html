@@ -266,12 +266,8 @@
                 <div class="bg-white/85 backdrop-blur-sm px-4 py-3 rounded-2xl border border-white shadow-sm flex flex-wrap gap-3 sm:gap-4">
                     <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#F2789F] mr-1.5 shadow-sm"></span>Libur</div>
                     <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#F5B041] mr-1.5 shadow-sm"></span>Ujian</div>
-                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#38B28B] mr-1.5 shadow-sm"></span>Hari</div>
-                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#38B28B] mr-1.5 shadow-sm"></span>Rapor</div>
-                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#38B28B] mr-1.5 shadow-sm"></span>MPLS</div>
-                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#38B28B] mr-1.5 shadow-sm"></span>Cuti</div>
-                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#7B7FF6] mr-1.5 shadow-sm"></span>Ekskul</div>
-                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#7B7FF6] mr-1.5 shadow-sm"></span>Lainnya</div>
+                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#38B28B] mr-1.5 shadow-sm"></span>KBM</div>
+                    <div class="flex items-center text-xs font-bold text-[#1E1B4B]"><span class="w-3 h-3 rounded-full bg-[#7B7FF6] mr-1.5 shadow-sm"></span>Ekskul/Lainnya</div>
                 </div>
             </div>
         </div>
@@ -320,11 +316,13 @@
                     <select id="filter-jenis" onchange="app.renderPublicAgendaList()" class="text-xs font-bold text-[#1E1B4B] bg-white border border-[#EAECEF] rounded-full focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none px-3.5 py-1.5 cursor-pointer shadow-sm">
                         <option value="Semua">Semua Jenis</option>
                         <option value="Libur">Libur</option>
-                        <option value="Ujian">Ujian</option>
-                        <option value="Hari">Hari</option>
-                        <option value="MPLS">MPLS</option>
                         <option value="Cuti">Cuti</option>
+                        <option value="Ujian">Ujian</option>
+                        <option value="Rapor">Rapor</option>
+                        <option value="KBM">KBM</option>
+                        <option value="MPLS">MPLS</option>
                         <option value="Rapat">Rapat</option>
+                        <option value="Hari">Hari Besar/Peringatan</option>
                         <option value="Ekskul">Ekskul</option>
                         <option value="Lainnya">Lainnya</option>
                     </select>
@@ -532,11 +530,13 @@
                         <label class="block text-sm font-extrabold text-[#1E1B4B] mb-1.5">Jenis Kegiatan <span class="text-[#F2789F]">*</span></label>
                         <select id="agenda-jenis" required onchange="app.autoColorBasedOnType()" class="w-full px-4 py-2.5 bg-[#F8F9FE] border border-[#EAECEF] rounded-2xl text-[#1E1B4B] font-medium focus:bg-white focus:ring-2 focus:ring-[#7B7FF6] focus:border-[#7B7FF6] outline-none transition">
                             <option value="Libur">Libur</option>
+                            <option value="Cuti">Cuti</option>
                             <option value="Ujian">Ujian</option>
                             <option value="Rapor">Rapor</option>
-                            <option value="Hari">Hari</option>
+                            <option value="KBM">Kegiatan Belajar (KBM)</option>
                             <option value="MPLS">MPLS</option>
-                            <option value="Rapat">Rapat</option>
+                            <option value="Rapat">Rapat Guru</option>
+                            <option value="Hari">Hari Besar/Peringatan</option>
                             <option value="Ekskul">Ekskul</option>
                             <option value="Lainnya">Lainnya</option>
                         </select>
@@ -1192,9 +1192,14 @@
             const jenis = document.getElementById('agenda-jenis').value;
             const colorInput = document.getElementById('agenda-warna');
             if (jenis === 'Libur') colorInput.value = '#F2789F';
+            else if (jenis === 'Cuti') colorInput.value = '#FB7185';
             else if (jenis === 'Ujian') colorInput.value = '#F5B041';
+            else if (jenis === 'Rapor') colorInput.value = '#A855F7';
             else if (jenis === 'KBM') colorInput.value = '#38B28B';
+            else if (jenis === 'MPLS') colorInput.value = '#06B6D4';
             else if (jenis === 'Rapat') colorInput.value = '#4C8DF6';
+            else if (jenis === 'Hari') colorInput.value = '#F97316';
+            else if (jenis === 'Ekskul') colorInput.value = '#10B981';
             else colorInput.value = '#7B7FF6';
         },
 
